@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <!-- the sign button of the document: 「서명」, the app keeps its name 「전자서명」 (both are "Sign" in sign_oca) -->
+    <t t-inherit="oca_sign_oca.SignatureButtons" t-inherit-mode="extension">
+        <xpath expr="//button[hasclass('o_sign_oca_button_sign')]" position="replace">
+            <button t-if="to_sign" class="btn btn-primary o_sign_oca_button_sign" type="button" accesskey="s">Sign</button>
+        </xpath>
+    </t>
+</templates>

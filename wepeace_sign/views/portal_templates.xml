@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- the pages the signer's link opens before the sign page of sign_oca: server pages, no script -->
+    <template id="portal_sign_page">
+        <t t-set="head">
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <t t-call-assets="oca_sign.assets_frontend_sign" t-js="false"/>
+        </t>
+        <t t-call="web.layout" head="head">
+            <div class="container py-4 o_wepeace_sign_page">
+                <div class="o_logo mb-3">
+                    <img t-attf-src="/web/binary/company_logo?company={{ company.id }}" alt="Logo" style="max-height: 48px;"/>
+                </div>
+                <t t-out="0"/>
+                <footer t-if="source_url" class="mt-4 small text-muted">
+                    <span>This e-signature software is free software (AGPL-3).</span>
+                    <a t-att-href="source_url" target="_blank" rel="noopener noreferrer">Source code</a>
+                </footer>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_sign_consent">
+        <t t-call="wepeace_sign.portal_sign_page">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-1" t-out="doc.name"/>
+                    <div class="text-muted" t-out="intro"/>
+                    <div t-if="doc.wepeace_expire_date" class="text-muted o_wepeace_sign_deadline">
+                        <span>Signature deadline:</span> <span t-field="doc.wepeace_expire_date"/>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form t-attf-action="/wepeace_sign/consent/{{ signer.id }}/{{ access_token }}" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                        <!-- a native check box: the sign bundle does not draw the Bootstrap one (no box, only the indent) -->
+                        <div class="d-flex align-items-start mb-3 o_wepeace_sign_consent_check">
+                            <input type="checkbox" name="consent" value="1" id="wepeace_sign_consent" required="required"
+                                   class="flex-shrink-0 mt-1 me-2" style="width: 1.15rem; height: 1.15rem;"/>
+                            <label for="wepeace_sign_consent">I agree to sign this document electronically (Article 3 of the Digital Signature Act).</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Agree and Sign</button>
+                        <a t-if="can_decline" t-att-href="decline_url" class="btn btn-outline-danger ms-2">Refuse to Sign</a>
+                    </form>
+                </div>
+            </div>
+            <iframe class="w-100 mt-3 border" style="height: 75vh;" t-attf-src="/sign_oca/content/{{ signer.id }}/{{ access_token }}" title="Document"/>
+        </t>
+    </template>
+
+    <template id="portal_sign_decline">
+        <t t-call="wepeace_sign.portal_sign_page">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-0" t-out="doc.name"/>
+                </div>
+                <div class="card-body">
+                    <form t-att-action="decline_url" method="post">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
+                        <div class="mb-3">
+                            <label class="form-label" for="wepeace_sign_reason">Reason for refusing</label>
+                            <textarea class="form-control" name="reason" id="wepeace_sign_reason" rows="4"
+                                      required="required" t-att-maxlength="reason_size"/>
+                        </div>
+                        <button type="submit" class="btn btn-danger">Refuse to Sign</button>
+                    </form>
+                </div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_sign_declined">
+        <t t-call="wepeace_sign.portal_sign_page">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-0" t-out="doc.name"/>
+                </div>
+                <div class="card-body o_wepeace_sign_declined">You refused to sign. The person who sent it has been told.</div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_sign_expired">
+        <t t-call="wepeace_sign.portal_sign_page">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-0" t-out="doc.name"/>
+                </div>
+                <div class="card-body o_wepeace_sign_expired">The signature deadline has passed. Please ask the person who sent it to send it again.</div>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_sign_closed">
+        <t t-call="wepeace_sign.portal_sign_page">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="h4 mb-0" t-out="doc.name"/>
+                </div>
+                <div class="card-body o_wepeace_sign_closed">This signature request is closed. Please contact the person who sent it.</div>
+            </div>
+        </t>
+    </template>
+
+    <!-- the invitation tells the signature deadline -->
+    <template id="sign_oca_template_mail" inherit_id="sign_oca.sign_oca_template_mail">
+        <xpath expr="//div/span[1]" position="after">
+            <div t-if="record.request_id.wepeace_expire_date" style="margin-top: 8px;">
+                <span>Signature deadline:</span>
+                <span t-out="record.request_id.wepeace_expire_date" t-options="{'widget': 'date'}"/>
+            </div>
+        </xpath>
+    </template>
+</odoo>

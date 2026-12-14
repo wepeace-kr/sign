@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="report_signature_certificate_doc" inherit_id="sign_oca.report_signature_certificate_doc">
+        <!-- a record deleted since the request was made is left out (it stopped the certificate, then the filing) -->
+        <xpath expr="//div[@id='related_record']" position="attributes">
+            <attribute name="t-if">o.record_ref and o.record_ref.sudo().exists()</attribute>
+        </xpath>
+        <xpath expr="//t[@t-set='request_logs']" position="attributes">
+            <attribute name="t-value">env['sign.oca.request.log'].sudo().search([('request_id', '=', o.id), ('action', 'in', ['create', 'validate', 'view', 'wepeace_consent', 'sign', 'wepeace_decline', 'wepeace_expire', 'cancel', 'wepeace_resend'])])</attribute>
+        </xpath>
+        <!-- dates as written in Korea (year first), the same in every language -->
+        <xpath expr="//div[@id='created_on']/span[@t-field='o.create_date']" position="attributes">
+            <attribute name="t-options">{'widget': 'datetime', 'format': 'yyyy-MM-dd HH:mm:ss', 'tz_name': cert_tz}</attribute>
+        </xpath>
+        <xpath expr="//div[@id='print_date']/span[@t-out]" position="attributes">
+            <attribute name="t-out">o._get_certificate_print_date().strftime('%Y-%m-%d %H:%M:%S')</attribute>
+        </xpath>
+        <xpath expr="//span[@t-out='signature.signed_on']" position="attributes">
+            <attribute name="t-options">{'widget': 'datetime', 'format': 'yyyy-MM-dd HH:mm:ss', 'tz_name': cert_tz}</attribute>
+        </xpath>
+        <xpath expr="//td[@t-out='log.date']" position="attributes">
+            <attribute name="t-options">{'widget': 'datetime', 'format': 'yyyy-MM-dd HH:mm:ss', 'tz_name': cert_tz}</attribute>
+        </xpath>
+        <xpath expr="//div[@id='document_signers_table']//thead/tr" position="inside">
+            <th class="text-start">E-Signature Consent</th>
+        </xpath>
+        <xpath expr="//div[@id='document_signers_table']//tbody//tr" position="inside">
+            <td>
+                <t t-if="signer.wepeace_consent_date">
+                    <span t-out="signer.wepeace_consent_date"
+                          t-options="{'widget': 'datetime', 'format': 'yyyy-MM-dd HH:mm:ss', 'tz_name': cert_tz}"/>
+                    <span>(<t t-out="cert_tz"/>)</span>
+                </t>
+                <span t-else="" class="text-muted">Not available</span>
+            </td>
+        </xpath>
+    </template>
+</odoo>

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="sign_oca_request_form_view" model="ir.ui.view">
+        <field name="name">sign.oca.request.form (in wepeace_sign)</field>
+        <field name="model">sign.oca.request</field>
+        <field name="inherit_id" ref="sign_oca.sign_oca_request_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='sign']" position="attributes">
+                <attribute name="string">Sign</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_send']" position="after">
+                <field name="wepeace_is_filed" invisible="1"/>
+                <button string="File in Documents" type="object" name="action_wepeace_file_documents"
+                        invisible="state != '2_signed' or wepeace_is_filed"
+                        groups="sign_oca.sign_oca_group_user"/>
+                <button string="Send Again" type="object" name="action_wepeace_resend"
+                        invisible="state != '0_sent'"
+                        confirm="This cancels the request now and sends a new one from its original document."
+                        groups="sign_oca.sign_oca_group_user"/>
+                <button string="Send Again" type="object" name="action_wepeace_resend"
+                        invisible="state not in ('3_cancel', '4_refused', '5_expired')"
+                        groups="sign_oca.sign_oca_group_user"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_wepeace_open_documents" type="object" class="oe_stat_button" icon="folder_open"
+                        invisible="not wepeace_document_count" groups="wepeace_documents.group_documents_user">
+                    <field name="wepeace_document_count" widget="statinfo" string="Linked Documents"/>
+                </button>
+            </xpath>
+            <xpath expr="//field[@name='record_ref']" position="after">
+                <field name="wepeace_require_dates" invisible="1"/>
+                <field name="wepeace_document_type_id"
+                       readonly="state != '1_draft' and (state != '2_signed' or wepeace_is_filed)"
+                       options="{'no_create': True}"/>
+                <field name="wepeace_date_start" invisible="not wepeace_require_dates"
+                       readonly="state != '1_draft' and (state != '2_signed' or wepeace_is_filed)"/>
+                <field name="wepeace_date_end" invisible="not wepeace_require_dates"
+                       readonly="state != '1_draft' and (state != '2_signed' or wepeace_is_filed)"/>
+                <field name="wepeace_expire_date" readonly="state != '1_draft'"/>
+                <field name="wepeace_resent_from_id" invisible="not wepeace_resent_from_id"/>
+                <field name="wepeace_decline_reason" invisible="state != '4_refused'"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sign_oca_request_tree_view" model="ir.ui.view">
+        <field name="name">sign.oca.request.list (in wepeace_sign)</field>
+        <field name="model">sign.oca.request</field>
+        <field name="inherit_id" ref="sign_oca.sign_oca_request_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//button[@name='sign']" position="attributes">
+                <attribute name="string">Sign</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sign_oca_request_signer_form_view" model="ir.ui.view">
+        <field name="name">sign.oca.request.signer.form (in wepeace_sign)</field>
+        <field name="model">sign.oca.request.signer</field>
+        <field name="inherit_id" ref="sign_oca.sign_oca_request_signer_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='sign']" position="attributes">
+                <attribute name="string">Sign</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sign_oca_request_search_view" model="ir.ui.view">
+        <field name="name">sign.oca.request.search (in wepeace_sign)</field>
+        <field name="model">sign.oca.request</field>
+        <field name="inherit_id" ref="sign_oca.sign_oca_request_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//filter[@name='canceled']" position="after">
+                <filter name="wepeace_refused" string="Refused" domain="[('state', '=', '4_refused')]"/>
+                <filter name="wepeace_expired" string="Expired" domain="[('state', '=', '5_expired')]"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="sign_oca_request_log_tree_view" model="ir.ui.view">
+        <field name="name">sign.oca.request.log.list (in wepeace_sign)</field>
+        <field name="model">sign.oca.request.log</field>
+        <field name="inherit_id" ref="sign_oca.sign_oca_request_log_tree_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='action']" position="after">
+                <field name="wepeace_reason" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

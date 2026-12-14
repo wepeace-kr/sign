@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- found by its xml id; a customer who deletes it gets the documents filed without a tag (B12) -->
+    <record id="document_tag_esign" model="wepeace.document.tag">
+        <field name="name">E-Signature</field>
+    </record>
+</odoo>
