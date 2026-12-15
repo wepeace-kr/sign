@@ -1,6 +1,6 @@
 {
     'name': '위피스: 전자서명',
-    'version': '20.0.1.1.0',
+    'version': '20.0.1.2.0',
     'summary': '서명이 끝난 문서와 완료 증명서를 문서함 정본으로 보관하고, 서명 전에 전자서명 동의를 받는다',
     'description': 'sign_oca 위에 얹는 잎 모듈(이 모듈에 기대는 모듈을 만들지 않는다). '
                    '서명이 끝나면 완료본과 완료 증명서를 서식·요청에 정한 문서 종류로 문서함에 정본 보관하고 '
@@ -14,7 +14,7 @@
     'website': 'https://wepeace.co.kr',
     'category': 'Productivity/Documents',
     'license': 'AGPL-3',
-    'depends': ['sign_oca', 'wepeace_documents'],
+    'depends': ['hr', 'sign_oca', 'wepeace_documents'],
     'data': [
         'data/wepeace_sign_data.xml',
         'data/ir_cron_data.xml',

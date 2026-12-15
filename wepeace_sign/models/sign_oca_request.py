@@ -72,6 +72,14 @@ def _keep_log_lines(logs):
     (shown without a label), it is neither deleted nor turned into another action."""
 
 
+def _reference(value):
+    """(model, id) of a value of a Reference field: a record or 'model,id'."""
+    if isinstance(value, models.BaseModel):
+        return value._name, value.id
+    model, _sep, res_id = str(value or '').partition(',')
+    return model, int(res_id) if res_id.isdigit() else 0
+
+
 def wepeace_rules_off():
     """While the tests of sign_oca run: they check the sign flow of sign_oca alone, which knows nothing of the
     filing type, the consent screen, the filing and the font added here. Never true outside of a test run."""
@@ -124,13 +132,28 @@ class SignOcaRequest(models.Model):
 
     @api.depends('record_ref')
     def _compute_wepeace_dates(self):
+        # computed at create (precompute); a later change of record_ref gives its dates in write, as the writer
         for record in self:
             contract = record.record_ref
-            # sudo: hr.version - the contract dates only, which the HR officers read; a contract deleted since
-            # gives no dates
-            if contract and contract._name == 'hr.version' and (contract := contract.sudo().exists()):
-                record.wepeace_date_start = contract.contract_date_start
-                record.wepeace_date_end = contract.contract_date_end
+            if contract and contract._name == 'hr.version':
+                # sudo: hr.version - sudo(False) leaves the superuser mode of the stored compute, judged as the creator
+                record.update(record._wepeace_contract_dates(contract.sudo(False)))
+
+    @api.model
+    def _wepeace_contract_dates(self, contract):
+        """The dates of a contract (hr.version, in the env of who links it): empty when that user does not read it,
+        or it no longer exists - a sign user never reads the dates of a contract through a request."""
+        contract = contract.exists()
+        if contract and contract.has_access('read'):
+            return {'wepeace_date_start': contract.contract_date_start, 'wepeace_date_end': contract.contract_date_end}
+        return {'wepeace_date_start': False, 'wepeace_date_end': False}
+
+    def _wepeace_ref_dates(self, value):
+        """The dates given by a record_ref value written as the current user, {} when it is not a contract."""
+        model, res_id = _reference(value)
+        if model != 'hr.version':
+            return {}
+        return self._wepeace_contract_dates(self.env['hr.version'].browse(res_id))
 
     @api.depends_context('uid')
     def _compute_wepeace_document_count(self):
@@ -202,12 +225,7 @@ class SignOcaRequest(models.Model):
         merge = self.env.context.get(PARTNER_MERGE_KEY)
         if not (self.env.su and isinstance(merge, PartnerMerge) and vals.keys() == {'record_ref'}):
             return False
-        new = vals['record_ref']
-        if isinstance(new, models.BaseModel):
-            new_ref = (new._name, new.id)
-        else:
-            model, _sep, res_id = str(new or '').partition(',')
-            new_ref = (model, int(res_id) if res_id.isdigit() else 0)
+        new_ref = _reference(vals['record_ref'])
         return new_ref == ('res.partner', merge.dst_id) and all(
             record.record_ref and record.record_ref._name == 'res.partner'
             and record.record_ref.id in merge.src_ids for record in self)
@@ -220,6 +238,10 @@ class SignOcaRequest(models.Model):
                 old=old.display_name if old.exists() else f'#{old.id}', new=record.record_ref.display_name))
 
     def write(self, vals):
+        # the related record changes: the contract dates are those the writer reads (written now, not recomputed
+        # later at a flush in whatever environment)
+        if 'record_ref' in vals and not vals.keys() & {'wepeace_date_start', 'wepeace_date_end'}:
+            vals = {**vals, **self._wepeace_ref_dates(vals['record_ref'])}
         # kept once, when sent: nobody changes it afterwards, the sign flow included
         # sudo: sign.oca.request - whether the original of these requests was kept already
         if vals.keys() & ORIGINAL_FIELDS and (not self.env.su or (
